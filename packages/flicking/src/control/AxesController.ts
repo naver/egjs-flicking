@@ -26,6 +26,7 @@ class AxesController {
 
   private _animatingContext: { start: number; end: number; offset: number };
   private _dragged: boolean;
+  private _preventClick: boolean;
 
   /**
    * An {@link https://naver.github.io/egjs-axes/docs/api/Axes | Axes} instance
@@ -382,6 +383,9 @@ class AxesController {
       axes.once(AXES.EVENT.FINISH, animationFinishHandler);
       axes.once(AXES.EVENT.HOLD, interruptionHandler);
 
+      if (duration <= 0) {
+        this._preventClick = false;
+      }
       animate();
     });
   }
@@ -415,6 +419,7 @@ class AxesController {
     this._panInput = null;
     this._animatingContext = { start: 0, end: 0, offset: 0 };
     this._dragged = false;
+    this._preventClick = false;
   }
 
   /**
@@ -424,14 +429,18 @@ class AxesController {
    */
   private _onAxesHold = () => {
     this._dragged = false;
+    this._preventClick = true;
   };
 
   /**
    * @internal
    * @privateRemarks
    * Handles the Axes change event to update the dragged state.
+   * A change from an instant movement (duration 0) does not prevent the following click.
    */
   private _onAxesChange = () => {
+    if (!this._preventClick) return;
+
     this._dragged = !!this._panInput?.isEnabled();
   };
 
