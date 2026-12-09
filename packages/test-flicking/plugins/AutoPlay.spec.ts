@@ -57,6 +57,42 @@ describe("AutoPlay", () => {
     expect(nextStub).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    "NEXT",
+    "PREV"
+  ] as const)("should resume freeScroll autoplay in direction %s when panels are added", async direction => {
+    const viewport = createFlickingFixture();
+    viewport.style.width = "100px";
+    const camera = viewport.firstElementChild!;
+    const panels = Array.from(camera.children) as HTMLElement[];
+    panels.forEach(panel => {
+      panel.style.width = "100px";
+    });
+    camera.replaceChildren();
+
+    const plugin = new AutoPlay({ duration: 100, animationDuration: 1, direction });
+    const flicking = new Flicking(viewport, { moveType: "freeScroll", autoResize: false });
+    const nextSpy = vi.spyOn(flicking, "next");
+    const prevSpy = vi.spyOn(flicking, "prev");
+
+    try {
+      flicking.addPlugins(plugin);
+      expect(flicking.currentPanel).toBeNull();
+      expect(() => tick(200)).not.toThrow();
+      expect(nextSpy).not.toHaveBeenCalled();
+      expect(prevSpy).not.toHaveBeenCalled();
+
+      flicking.append(panels);
+      await flicking.moveTo(1, 0);
+      tick(100);
+
+      expect(direction === "NEXT" ? nextSpy : prevSpy).toHaveBeenCalledOnce();
+      expect(direction === "NEXT" ? prevSpy : nextSpy).not.toHaveBeenCalled();
+    } finally {
+      flicking.destroy();
+    }
+  });
+
   it("should apply animationDuration to animation when moving panel", () => {
     // Given
     const plugin = new AutoPlay({ direction: "NEXT", duration: 500, animationDuration: 200 });
