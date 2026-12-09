@@ -225,6 +225,10 @@ class AutoPlay implements Plugin {
         const range = flicking.camera.range;
         const cameraPosition = flicking.camera.position;
         const currentPanel = flicking.currentPanel;
+        if (!currentPanel) {
+          this.play();
+          return;
+        }
         const prevPanel = currentPanel.prev();
         const nextPanel = currentPanel.next();
         const currentPosition = currentPanel.position;
